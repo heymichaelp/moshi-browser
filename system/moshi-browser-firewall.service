@@ -1,0 +1,13 @@
+[Unit]
+Description=Moshi-browser: only MB_UID may reach 127.0.0.1:7333-7362 and :9222-9241
+After=network-pre.target docker.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/moshi-browser-firewall apply
+ExecStop=/usr/local/sbin/moshi-browser-firewall remove
+
+[Install]
+WantedBy=multi-user.target

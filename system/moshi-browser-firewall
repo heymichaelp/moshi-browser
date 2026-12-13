@@ -1,0 +1,34 @@
+#!/bin/sh
+# Only one local user (MB_UID) may connect to Moshi-browser's loopback ports:
+# viewers 7333-7362 and CDP 9222-9241 (shared 9222, isolated instances 9223+).
+# Other local accounts, root included, get a TCP reset. It uses its own chain, so other rules
+# (Docker's, say) are never touched.
+#   moshi-browser-firewall apply|remove|status
+# MB_UID comes from the environment or /etc/default/moshi-browser (written by install.sh).
+set -eu
+[ -r /etc/default/moshi-browser ] && . /etc/default/moshi-browser
+PORTS=7333:7362,9222:9241
+CHAIN=MOSHI-BROWSER
+case "${1:-status}" in
+  apply) case "${MB_UID:-}" in ''|*[!0-9]*) echo "MB_UID (a numeric uid) is not set; see /etc/default/moshi-browser" >&2; exit 1 ;; esac ;;
+  remove|status) ;;
+  *) echo "usage: $0 apply|remove|status" >&2; exit 2 ;;
+esac
+for IPT in iptables ip6tables; do
+  command -v $IPT >/dev/null 2>&1 || { echo "($IPT not found, skipped)"; continue; }
+  case "$1" in
+    apply)
+      $IPT -N $CHAIN 2>/dev/null || $IPT -F $CHAIN
+      $IPT -A $CHAIN -m owner --uid-owner "$MB_UID" -j RETURN
+      $IPT -A $CHAIN -p tcp -j REJECT --reject-with tcp-reset
+      $IPT -C OUTPUT -o lo -p tcp -m multiport --dports $PORTS -j $CHAIN 2>/dev/null \
+        || $IPT -I OUTPUT 1 -o lo -p tcp -m multiport --dports $PORTS -j $CHAIN ;;
+    remove)
+      # delete every OUTPUT jump to our chain, whatever ports an older version used
+      $IPT -S OUTPUT | grep -- "-j $CHAIN\$" | sed 's/^-A /-D /' | while read -r rule; do eval "$IPT $rule"; done
+      $IPT -F $CHAIN 2>/dev/null || true
+      $IPT -X $CHAIN 2>/dev/null || true ;;
+    status)
+      echo "== $IPT"; $IPT -S OUTPUT | grep -- "-j $CHAIN" || echo "(no OUTPUT jump)"; $IPT -S $CHAIN 2>/dev/null || echo "(no chain)" ;;
+  esac
+done

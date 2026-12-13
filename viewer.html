@@ -1,0 +1,310 @@
+<!doctype html><html><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name=color-scheme content="light dark">
+<title>__MB_TITLE__</title>
+<style>
+/* Colors: Moshi's variables when it ever provides them, else light/dark fallbacks. Accent: picker. */
+:root{--bg:var(--background,#f2f2f7);--fg:var(--foreground,#1c1c1e);--mut:var(--muted-foreground,#6e6e73);--bd:var(--border,#d1d1d6);
+ --acc:var(--primary,#0a84ff);--panel:#fff;--chip:rgba(120,120,128,.14);--stage:#e5e5ea;--shadow:0 8px 30px rgba(0,0,0,.18);
+ --moshi:88px;
+ --corner:14px; /* keep clear of Moshi's rounded preview corners (radius ~26pt); raise to inset more */
+ --top:calc(48px + var(--corner) / 3 + env(safe-area-inset-top,0px))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:var(--background,#111113);--fg:var(--foreground,#f2f2f7);--mut:var(--muted-foreground,#8e8e93);
+ --bd:var(--border,#2c2c2e);--panel:#1c1c1e;--chip:rgba(120,120,128,.24);--stage:#000;--shadow:0 8px 30px rgba(0,0,0,.6)}}
+:root[data-theme=dark]{--bg:var(--background,#111113);--fg:var(--foreground,#f2f2f7);--mut:var(--muted-foreground,#8e8e93);
+ --bd:var(--border,#2c2c2e);--panel:#1c1c1e;--chip:rgba(120,120,128,.24);--stage:#000;--shadow:0 8px 30px rgba(0,0,0,.6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+svg{display:block}
+.ib{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;color:var(--fg)}
+.ib:active,.ib.on{background:var(--chip)}
+/* top bar */
+#top{position:fixed;left:0;right:0;top:0;height:var(--top);padding:calc(env(safe-area-inset-top,0px) + var(--corner) / 3) var(--corner) 0;display:flex;align-items:center;gap:4px;background:var(--bg);border-bottom:1px solid var(--bd);z-index:5}
+#tabsb .cnt{border:1.8px solid currentColor;border-radius:6px;min-width:22px;height:20px;display:grid;place-items:center;font-size:11px;font-weight:700;padding:0 3px}
+#pill{flex:1;min-width:0;height:38px;border-radius:11px;background:var(--chip);display:flex;flex-direction:column;justify-content:center;padding:0 11px;text-align:left}
+#pill b{font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#urlf{flex:1;min-width:0;display:none;gap:4px}#urlf.on{display:flex}
+#url{flex:1;min-width:0;height:38px;border-radius:11px;border:1.5px solid var(--acc);background:var(--panel);color:var(--fg);font-size:16px;padding:0 10px;outline:0}
+.txtb{height:38px;padding:0 10px;border-radius:11px;font-weight:600;color:var(--acc);flex:none}
+#exp svg{transition:transform .2s}#exp.on svg{transform:rotate(180deg)}
+/* expanded row */
+#row{position:fixed;left:0;right:0;top:var(--top);height:46px;display:none;align-items:center;justify-content:space-around;padding:0 var(--corner);background:var(--bg);border-bottom:1px solid var(--bd);z-index:4}
+#row.on{display:flex}body.exp #stage{top:calc(var(--top) + 46px)}#row .ib{width:38px;height:38px}
+/* stage */
+#stage{position:fixed;left:0;right:0;top:var(--top);bottom:var(--moshi);overflow:hidden;background:var(--stage);touch-action:none;transition:transform .15s}
+#scr{position:absolute;left:0;top:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none;image-rendering:auto}
+#ovl{position:absolute;display:none;font-size:16px;border:2px solid var(--acc);border-radius:7px;background:var(--panel);color:var(--fg);padding:0 8px;outline:0;z-index:2}
+.rip{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--acc);opacity:.35;pointer-events:none;animation:rip .4s ease-out forwards}
+@keyframes rip{from{transform:scale(.3)}to{transform:scale(1.3);opacity:0}}
+#lat{position:absolute;right:max(8px,var(--corner) - 4px);top:8px;height:22px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;display:flex;align-items:center;gap:5px;padding:0 8px;pointer-events:none;z-index:2}
+#lat i{width:7px;height:7px;border-radius:50%;background:#34c759}#lat.slow i{background:#ff9f0a}#lat.off i{background:#8e8e93}
+#zoomi{position:absolute;left:max(8px,var(--corner) - 4px);top:8px;height:22px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;display:none;align-items:center;padding:0 8px;z-index:2}
+/* thumb dock, above Moshi's toolbar zone */
+#dock{position:fixed;right:var(--corner);bottom:calc(var(--moshi) + 8px);height:40px;border-radius:20px;opacity:.55;touch-action:none;display:flex;align-items:center;padding:0 3px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--bd);box-shadow:var(--shadow);z-index:4;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .2s}
+#dock .ib{width:38px;height:36px;border-radius:18px}#dock .ib svg{width:19px;height:19px}#dock:active,#dock.drag{opacity:1}#dock.fade{opacity:.12}#dock.off{display:none}
+/* key bar: rides above the iOS keyboard (visualViewport), never in Moshi's zone */
+#kbar{position:fixed;left:0;right:0;display:none;flex-direction:column;gap:6px;padding:6px max(6px,var(--corner) - 4px);background:var(--bg);border-top:1px solid var(--bd);z-index:6}
+#kbar.on{display:flex}
+#kbar .keys{display:flex;gap:4px;overflow-x:auto}
+#kbar .k{height:36px;padding:0 11px;border-radius:9px;background:var(--chip);display:flex;align-items:center;gap:4px;font-size:14px;flex:none}
+#kbar .k.go{margin-left:auto;background:var(--acc);color:#fff;font-weight:600}
+#kbar .tb{display:none;gap:6px}#kbar.box .tb{display:flex}
+#txt{flex:1;min-width:0;height:38px;border-radius:9px;border:1.5px solid var(--bd);background:var(--panel);color:var(--fg);font-size:16px;padding:0 10px;outline:0}
+#txt:focus{border-color:var(--acc)}
+/* sheets: above Moshi's toolbar zone */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;z-index:8}#scrim.on{display:block}
+#sheet{position:fixed;left:max(8px,var(--corner) - 4px);right:max(8px,var(--corner) - 4px);bottom:calc(var(--moshi) + 6px);max-height:calc(100% - var(--moshi) - var(--top) - 16px);overflow:auto;border-radius:16px;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--bd);z-index:9;display:none;padding:6px 0}
+#sheet.on{display:block}
+#sheet h3{margin:6px 14px 4px;font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#sheet .it{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 14px;text-align:left;font-size:15.5px}
+#sheet .it:active{background:var(--chip)}#sheet .it small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet .it .grow{flex:1;min-width:0}#sheet .it .grow>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet .it.cur{color:var(--acc);font-weight:600}
+#sheet .seg{display:flex;gap:4px;margin:4px 14px 8px;padding:3px;border-radius:10px;background:var(--chip)}
+#sheet .seg button{flex:1;height:34px;border-radius:8px;font-size:14px}#sheet .seg button.on{background:var(--panel);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#sheet .sw{display:flex;gap:10px;margin:6px 14px 10px;flex-wrap:wrap}
+#sheet .sw button{width:30px;height:30px;border-radius:50%;border:2px solid var(--bd)}#sheet .sw button.on{outline:2.5px solid var(--fg);outline-offset:2px}
+#sheet .icons{display:flex;justify-content:space-around;margin:2px 8px 6px}
+#sheet textarea{width:calc(100% - 28px);margin:4px 14px;min-height:120px;max-height:45vh;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif;padding:10px;-webkit-user-select:text;user-select:text}
+#sheet .row2{display:flex;gap:8px;margin:6px 14px}#sheet .row2 input{flex:1;min-width:0;height:40px;border-radius:10px;border:1.5px solid var(--acc);background:var(--bg);color:var(--fg);font-size:16px;padding:0 10px}
+#sheet .note{margin:4px 14px 8px;font-size:13px;color:var(--mut)}
+.x{width:34px;height:34px;border-radius:17px;display:grid;place-items:center;color:var(--mut);flex:none}
+#toast{position:fixed;left:50%;bottom:calc(var(--moshi) + 72px);transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;font-size:13.5px;padding:8px 14px;border-radius:18px;display:none;z-index:10;max-width:86%;text-align:center}
+#toast.on{display:block}
+</style></head><body>
+<div id=top>
+ <button class=ib id=tabsb aria-label="Tabs"><div class=cnt id=cnt>1</div></button>
+ <button id=pill aria-label="Edit address"><b id=nm>__MB_TITLE__</b><span id=host>connecting…</span></button>
+ <form id=urlf><input id=url type=url inputmode=url autocapitalize=off autocorrect=off spellcheck=false enterkeyhint=go placeholder="Search or enter address"><button type=button class=txtb id=urlx>Cancel</button></form>
+ <button class=ib id=exp aria-label="More controls"></button>
+ <button class=ib id=more aria-label="Menu"></button>
+</div>
+<div id=row>
+ <button class=ib data-a=back aria-label=Back></button><button class=ib data-a=forward aria-label=Forward></button>
+ <button class=ib data-a=reload aria-label=Reload></button><button class=ib id=kb2 aria-label=Keyboard></button>
+ <button class=ib data-z=-1 aria-label="Zoom out"></button><button class=ib data-z=0 aria-label="Fit">1:1</button><button class=ib data-z=1 aria-label="Zoom in"></button>
+</div>
+<div id=stage><img id=scr alt=""><input id=ovl autocomplete=off autocapitalize=off autocorrect=off spellcheck=false enterkeyhint=go><div id=lat><i></i><span>…</span></div><div id=zoomi></div></div>
+<div id=dock><button class=ib data-a=back aria-label=Back></button><button class=ib id=kb aria-label=Keyboard></button></div>
+<div id=kbar>
+ <div class=tb><input id=txt autocomplete=off autocapitalize=off autocorrect=off spellcheck=false enterkeyhint=go placeholder="Type into the page"></div>
+ <div class=keys>
+  <button class=k data-k=ShiftTab aria-label="Previous field">‹</button><button class=k data-k=Tab>Next ›</button>
+  <button class=k data-k=Escape>Esc</button><button class=k data-k=Backspace aria-label=Backspace>⌫</button>
+  <button class=k id=paste>Paste</button><button class=k id=eye aria-label="Show typing">Show</button>
+  <button class=k id=done>Done</button><button class="k go" data-k=Enter>Go ⏎</button>
+ </div>
+</div>
+<div id=scrim></div><div id=sheet></div><div id=toast></div>
+<script>
+const T='__MB_TOKEN__',CID=Math.random().toString(36).slice(2,12);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const I={back:'<path d="M15 5l-7 7 7 7"/>',fwd:'<path d="M9 5l7 7-7 7"/>',reload:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+ more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+ kb:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ chev:'<path d="M6 9l6 6 6-6"/>',zin:'<circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/>',zout:'<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ tab:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/>',text:'<path d="M5 6h14M5 12h14M5 18h9"/>',mouse:'<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+ phone:'<rect x="7" y="3" width="10" height="18" rx="2"/>',desk:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'};
+const ic=(n,s=22,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+$('#exp').innerHTML=ic('chev');$('#more').innerHTML=ic('more');
+$$('[data-a=back]').forEach(b=>b.innerHTML=ic('back'));$('[data-a=forward]').innerHTML=ic('fwd');$('[data-a=reload]').innerHTML=ic('reload',20);
+$('#kb').innerHTML=ic('kb');$('#kb2').innerHTML=ic('kb');$('[data-z="-1"]').innerHTML=ic('zout',21);$('[data-z="1"]').innerHTML=ic('zin',21);
+
+/* ---------- settings (per device) ---------- */
+const LS={get:(k,d)=>{try{const v=localStorage.getItem('mb.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem('mb.'+k,JSON.stringify(v))}catch{}}};
+const ACCENTS=[['auto','var(--primary,#0a84ff)'],['blue','#0a84ff'],['teal','#30b0c7'],['green','#30d158'],['orange','#ff9f0a'],['pink','#ff375f'],['purple','#bf5af2'],['graphite','#8e8e93']];
+function applyLook(){const th=LS.get('theme','auto');if(th==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;
+ const a=ACCENTS.find(x=>x[0]===LS.get('accent','auto'))||ACCENTS[0];document.documentElement.style.setProperty('--acc',a[1]);
+ $('#dock').classList.toggle('off',!LS.get('dock',innerWidth<500));const dy=LS.get('docky',null);if(dy!=null)$('#dock').style.bottom=dy+'px';setExpanded(LS.get('expanded',false),true)}
+function setExpanded(on,quiet){$('#row').classList.toggle('on',on);$('#exp').classList.toggle('on',on);document.body.classList.toggle('exp',on);if(!quiet)LS.set('expanded',on);layout();sendViewport()}
+
+/* ---------- state + server ---------- */
+let M={w:0,h:0,tabs:[],free:[],mode:'phone'},F={t:null,fields:[]},rtt=0,online=false,errs=0;
+const toast=(t,ms=1800)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms)};
+async function api(b){b.cid=CID;
+ try{const r=await fetch('/api',{method:'POST',headers:{'content-type':'application/json','x-viewer':'1','x-viewer-token':T},body:JSON.stringify(b)});
+  if(r.status===403){location.reload();return{}}const j=await r.json();if(!j.ok&&b.a!=='ping')toast(j.error||'error');return j}
+ catch(e){toast('offline: '+e.message);return{}}}
+// typed text goes out in order, coalesced into batches
+let q=[],sending=false;
+function qop(op){const l=q[q.length-1];if(op.a==='type'&&l&&l.a==='type')l.text+=op.text;else if(op.a==='key'&&l&&l.a==='key'&&l.key===op.key)l.n=(l.n||1)+(op.n||1);else q.push(op);pump()}
+async function pump(){if(sending||!q.length)return;sending=true;const ops=q;q=[];await api({a:'batch',ops});sending=false;pump()}
+// latency: a ping that touches nothing on the box; paused while the preview is hidden
+async function ping(){if(document.hidden||!online)return;const t0=performance.now();const j=await api({a:'ping'});if(j.ok){rtt=Math.round(performance.now()-t0);lat()}}
+setInterval(ping,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){rtt=0;lat();ping();sendViewport(true)}});
+function lat(){const e=$('#lat');e.classList.toggle('off',!online);e.classList.toggle('slow',online&&rtt>500);e.querySelector('span').textContent=online?(rtt?Math.round(rtt)+' ms':'live'):'reconnecting'}
+
+/* ---------- layout: page at real size in the free area ---------- */
+const stage=$('#stage'),scr=$('#scr');
+let z=1,ox=0,oy=0;              // local zoom and pan (on the phone)
+const base=()=>{if(!M.w)return 1;const W=stage.clientWidth,H=stage.clientHeight;return M.mode==='desktop'?W/M.w:Math.min(W/M.w,H/M.h)};
+function layout(){if(!M.w)return;const s=base()*z,w=M.w*s,h=M.h*s,W=stage.clientWidth,H=stage.clientHeight;
+ if(z<=1){ox=Math.max(0,(W-w)/2);oy=0}else{ox=Math.min(0,Math.max(W-w,ox));oy=Math.min(0,Math.max(H-h,oy))}
+ if(w<=W)ox=(W-w)/2;if(h<=H&&z>1)oy=Math.max(0,(H-h)/2);
+ Object.assign(scr.style,{left:ox+'px',top:oy+'px',width:w+'px',height:h+'px'});
+ const zi=$('#zoomi');zi.style.display=z>1?'flex':'none';zi.textContent=Math.round(z*100)+'%';placeOvl()}
+function zoomTo(nz,cx,cy){nz=Math.max(1,Math.min(5,nz));if(cx==null){cx=stage.clientWidth/2;cy=stage.clientHeight/2}
+ const k=nz/z;ox=cx-(cx-ox)*k;oy=cy-(cy-oy)*k;z=nz;layout()}
+let vpT=null;
+let sentVp='';
+function sendViewport(force){clearTimeout(vpT);vpT=setTimeout(()=>{if(typing()||document.hidden)return;const w=stage.clientWidth,h=stage.clientHeight;
+ if(w<200||h<200)return;const dpr=Math.min(2,window.devicePixelRatio||2),k=w+'x'+h+'@'+dpr;
+ if(k===sentVp&&!force)return;sentVp=k;api({a:'viewport',w,h,dpr})},250)}
+addEventListener('resize',()=>{layout();sendViewport()});
+// page coords <-> screen coords
+const toPage=(cx,cy)=>{const r=scr.getBoundingClientRect();return{x:(cx-r.left)/r.width,y:(cy-r.top)/r.height}};
+
+/* ---------- stream ---------- */
+function connect(){const es=new EventSource('/events?t='+T+'&cid='+CID);
+ es.onopen=()=>{online=true;errs=0;lat();ping()};
+ es.addEventListener('f',e=>{scr.src='data:image/jpeg;base64,'+e.data});
+ es.addEventListener('fl',e=>{F=JSON.parse(e.data)});
+ es.addEventListener('m',e=>{const old=M;M=JSON.parse(e.data);if(window.V0&&M.v&&M.v!==window.V0)return location.reload();window.V0=window.V0||M.v;
+  if(old.w!==M.w||old.h!==M.h||old.mode!==M.mode)layout();
+  const a=M.tabs.find(t=>t.id===M.active);document.title=M.name;$('#nm').textContent=M.name;
+  let h='';if(a){try{const u=new URL(a.url);h=u.protocol.startsWith('http')?u.host.replace(/^www\./,'')+(u.pathname.length>1?u.pathname:''):(a.url==='about:blank'?'':u.protocol)}catch{h=''}}
+  const ttl=a&&a.title&&a.title!==a.url&&!a.title.startsWith('data:')?a.title:'';
+  $('#host').textContent=[ttl,h].filter(Boolean).join(' · ')||'new tab';
+  if(!$('#urlf').classList.contains('on'))$('#url').value=a?.url||'';
+  $('#cnt').textContent=M.tabs.length;if(sheetKind==='tabs')openTabs();if(!sentVp)sendViewport()});
+ es.onerror=()=>{online=false;lat();if(++errs>5){errs=0;fetch('/events?t='+T,{method:'HEAD'}).then(r=>{if(r.status===403)location.reload()}).catch(()=>{})}}}
+connect();
+
+/* ---------- gestures on the page ---------- */
+const P=new Map();let g=null,lpT=null,mom=null;
+function ripple(x,y){const r=stage.getBoundingClientRect(),d=document.createElement('div');d.className='rip';d.style.left=(x-r.left)+'px';d.style.top=(y-r.top)+'px';stage.appendChild(d);setTimeout(()=>d.remove(),450)}
+stage.addEventListener('pointerdown',e=>{if(e.target===$('#ovl'))return;e.preventDefault();P.set(e.pointerId,{x:e.clientX,y:e.clientY});clearInterval(mom);
+ if(P.size===2){clearTimeout(lpT);const [a,b]=[...P.values()];g={pinch:true,d0:Math.hypot(a.x-b.x,a.y-b.y),z0:z,moved:true};return}
+ g={x0:e.clientX,y0:e.clientY,lx:e.clientX,ly:e.clientY,t:performance.now(),moved:false,acc:0,ts:0,v:0,lp:false};
+ clearTimeout(lpT);lpT=setTimeout(()=>{if(g&&!g.moved){g.lp=true;longPress(e.clientX,e.clientY)}},450);
+ $('#dock').classList.add('fade')});
+stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!g)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(g.pinch&&P.size===2){const [a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),r=stage.getBoundingClientRect();zoomTo(g.z0*d/g.d0,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);return}
+ if(Math.abs(e.clientX-g.x0)>8||Math.abs(e.clientY-g.y0)>8){g.moved=true;clearTimeout(lpT)}
+ if(!g.moved||g.lp)return;const dx=e.clientX-g.lx,dy=e.clientY-g.ly,now=performance.now();g.lx=e.clientX;g.ly=e.clientY;
+ g.v=dy/Math.max(1,now-(g.tl||now-16));g.tl=now;
+ if(z>1){const px=ox,py=oy;ox+=dx;oy+=dy;layout();const rest=dy-(oy-py);if(Math.abs(rest)<1)return;g.acc+=rest}else g.acc+=dy;
+ if(now-g.ts>50&&g.acc){api({a:'scroll',dy:-g.acc/(base()*z)});g.acc=0;g.ts=now}});
+function endPointer(e){if(!P.has(e.pointerId))return;P.delete(e.pointerId);clearTimeout(lpT);setTimeout(()=>$('#dock').classList.remove('fade'),400);
+ if(!g||P.size)return;const G=g;g=null;if(G.pinch||G.lp)return;
+ if(!G.moved){tap(e.clientX,e.clientY);return}
+ if(z===1&&Math.abs(G.v)>.35){let v=G.v*16;const s=base();mom=setInterval(()=>{v*=.86;if(Math.abs(v)<1.5)return clearInterval(mom);api({a:'scroll',dy:-v*2/s})},40)}}
+stage.addEventListener('pointerup',endPointer);stage.addEventListener('pointercancel',e=>{P.delete(e.pointerId);g=null;clearTimeout(lpT)});
+
+/* ---------- tap, and typing in place ---------- */
+const ovl=$('#ovl');let field=null,prev='',boxMode=false;
+const typing=()=>document.activeElement===ovl||document.activeElement===$('#txt');
+function fieldAt(px,py){if(!F.fields||F.t!==M.active)return null;for(const f of F.fields){const [x,y,w,h]=f;if(px>=x&&px<=x+w&&py>=y&&py<=y+h)return f}return null}
+function tap(cx,cy){ripple(cx,cy);const p=toPage(cx,cy);if(p.x<0||p.x>1||p.y<0||p.y>1)return;
+ const f=fieldAt(p.x*M.w,p.y*M.h);
+ if(f)openField({rect:f.slice(0,4),kind:f[4],ac:f[5],im:f[6],max:f[7]});      // focus in this same tap so iOS opens the keyboard
+ api({a:'tap',x:p.x,y:p.y}).then(j=>{if(j.copied)offerCopy(j.copied);const fo=j.focus;if(!fo)return;
+  if(fo.editable===true&&field){field.rect=fo.rect;placeOvl()}
+  else if(fo.editable&&!field&&!typing())openBox('Tap the box to type into the page');
+  else if(!fo.editable&&field&&!ovl.value)closeTyping()})}
+function codeLike(f){return f.ac==='one-time-code'||(f.max&&f.max<=8&&(f.im==='numeric'||f.kind==='tel'||f.kind==='number'))}
+function openField(f){field=f;boxMode=false;$('#kbar').classList.remove('box');
+ const pw=f.kind==='password';ovl.type=pw?'password':(f.kind==='email'?'email':f.kind==='tel'?'tel':'text');
+ ovl.setAttribute('autocomplete',codeLike(f)?'one-time-code':(f.ac&&f.ac!=='off'?f.ac:(pw?'current-password':f.kind==='email'?'username':'off')));
+ ovl.setAttribute('inputmode',codeLike(f)?'numeric':(f.im||(f.kind==='email'?'email':f.kind==='tel'?'tel':f.kind==='number'?'decimal':'text')));
+ $('#eye').style.display=pw?'':'none';$('#eye').textContent='Show';
+ ovl.value='';prev='';ovl.style.display='block';placeOvl();ovl.focus();showKbar()}
+function placeOvl(){if(!field||ovl.style.display!=='block')return;const s=base()*z,[x,y,w,h]=field.rect;
+ Object.assign(ovl.style,{left:(ox+x*s)+'px',top:(oy+y*s)+'px',width:Math.max(80,w*s)+'px',height:Math.max(36,h*s)+'px'})}
+function openBox(ph){field=null;boxMode=true;ovl.style.display='none';$('#txt').placeholder=ph||'Type into the page';$('#txt').value='';prev='';
+ $('#eye').style.display='';$('#eye').textContent=$('#txt').type==='password'?'Show':'Hide';$('#kbar').classList.add('box');showKbar()}
+function closeTyping(){field=null;boxMode=false;ovl.style.display='none';ovl.blur();$('#txt').blur();$('#kbar').classList.remove('on','box');stage.style.transform='';$('#dock').classList.remove('off');applyLook()}
+function showKbar(){$('#kbar').classList.add('on');$('#dock').classList.add('off');posKbar()}
+function posKbar(){const kb=$('#kbar');if(!kb.classList.contains('on'))return;const vv=window.visualViewport,h=kb.offsetHeight;
+ const vb=vv?vv.offsetTop+vv.height:innerHeight,floor=innerHeight-parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--moshi')||110);
+ const kbOpen=vv&&vv.height<innerHeight-120;const bottom=kbOpen?vb:Math.min(vb,innerHeight-110);kb.style.top=(bottom-h)+'px';
+ // keep the field above the key bar
+ stage.style.transform='';if(field&&ovl.style.display==='block'){const r=ovl.getBoundingClientRect(),lim=bottom-h-8;if(r.bottom>lim)stage.style.transform=`translateY(${-(r.bottom-lim)}px)`}}
+if(window.visualViewport){visualViewport.addEventListener('resize',posKbar);visualViewport.addEventListener('scroll',posKbar)}
+function mirror(el){const v=el.value;let i=0;while(i<v.length&&i<prev.length&&v[i]===prev[i])i++;
+ const del=prev.length-i,ins=v.slice(i);if(del>0)qop({a:'key',key:'Backspace',n:del});if(ins)qop({a:'type',text:ins});prev=v}
+for(const el of [ovl,$('#txt')]){
+ el.addEventListener('input',()=>mirror(el));
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qop({a:'key',key:'Enter'});el.value='';prev='';setTimeout(()=>api({a:'focus'}).then(j=>{if(!j.focus?.editable)closeTyping()}),500)}
+  else if(e.key==='Backspace'&&!el.value){e.preventDefault();qop({a:'key',key:'Backspace'})}});
+ el.addEventListener('blur',()=>setTimeout(()=>{if(!typing()&&!$('#kbar').matches(':active'))closeTyping()},250))}
+// key bar buttons must not steal focus from the input
+$$('#kbar .k').forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
+$$('#kbar [data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;qop({a:'key',key:k});
+ if(k==='Tab'||k==='ShiftTab'||k==='Enter'){const el=boxMode?$('#txt'):ovl;el.value='';prev='';
+  setTimeout(()=>api({a:'focus'}).then(j=>{const fo=j.focus;if(!fo)return;if(fo.editable===true&&field){openField({...fo,rect:fo.rect})}else if(!fo.editable&&k==='Enter')closeTyping()}),350)}});
+$('#done').onclick=closeTyping;
+$('#eye').onclick=()=>{const el=boxMode?$('#txt'):ovl;el.type=el.type==='password'?'text':'password';$('#eye').textContent=el.type==='password'?'Show':'Hide'};
+$('#paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){const el=boxMode?$('#txt'):ovl;el.value+=t;mirror(el)}else toast('Clipboard is empty')}
+ catch{toast('Paste is blocked here. Long-press the text box and choose Paste.',3200);if(!boxMode)openBox('Long-press here and Paste');$('#txt').focus()}};
+$('#kb').onclick=$('#kb2').onclick=()=>{openBox();$('#txt').focus()};
+
+/* ---------- long-press sheet + copy out ---------- */
+async function longPress(cx,cy){ripple(cx,cy);const p=toPage(cx,cy);if(p.x<0||p.x>1||p.y<0||p.y>1)return;
+ const j=await api({a:'hit',x:p.x,y:p.y}),h=j.hit;if(!h)return;let o='';
+ if(h.link)o+=`<h3>Link</h3><div class=note style="word-break:break-all">${esc(h.link)}</div>`+item('link','Copy link','',()=>copyOut(h.link))+item('tab','Open in new tab','',()=>{api({a:'open',url:h.link});closeSheet()});
+ if(h.img)o+=item('copy','Copy image address','',()=>copyOut(h.img));
+ if(h.text)o+=`<h3>Text</h3>`+item('text','Copy text',h.text.slice(0,80),()=>copyOut(h.text));
+ o+=item('mouse','Right-click here','For menus on desktop-style sites',()=>{api({a:'rightclick',x:p.x,y:p.y});closeSheet()});
+ if(h.field)o+=item('kb','Type here','',()=>{closeSheet();api({a:'tap',x:p.x,y:p.y}).then(()=>{openBox();$('#txt').focus()})});
+ openSheet(o,'lp')}
+async function copyOut(text){try{await navigator.clipboard.writeText(text);toast('Copied to iPhone');closeSheet()}
+ catch{openSheet(`<h3>Copy</h3><div class=note>Long-press the text below and choose Copy, or Select All first.</div><textarea id=cpt readonly>${esc(text)}</textarea>`+item('x','Close','',closeSheet),'copy');
+  const t=$('#cpt');setTimeout(()=>{t.focus();t.select()},50)}}
+
+function offerCopy(t){openSheet(`<h3>The page copied text</h3><div class=note style="white-space:pre-wrap;max-height:30vh;overflow:auto">${esc(t.length>600?t.slice(0,600)+'…':t)}</div>`+item('copy','Copy to iPhone','',()=>copyOut(t))+item('x','Dismiss','',closeSheet),'copied')}
+/* ---------- sheets ---------- */
+let sheetKind=null,handlers=[];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function item(icon,label,sub,fn,cls=''){handlers.push(fn);return `<button class="it ${cls}" data-h="${handlers.length-1}">${icon?ic(icon,20):''}<span class=grow><div>${esc(label)}</div>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`}
+function openSheet(html,kind){const s=$('#sheet');s.innerHTML=html;sheetKind=kind;s.classList.add('on');$('#scrim').classList.add('on');
+ s.querySelectorAll('[data-h]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();handlers[+b.dataset.h]()})}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');sheetKind=null;handlers=[]}
+$('#scrim').onclick=closeSheet;
+function openTabs(){handlers=[];const host=u=>{try{return new URL(u).host}catch{return u}};let o='<h3>Tabs in '+esc(M.name)+'</h3>';
+ for(const t of M.tabs)o+=`<div style="display:flex;align-items:center">${item('',t.title||host(t.url)||'New tab',host(t.url),()=>{api({a:'tab',id:t.id});closeSheet()},t.id===M.active?'cur':'')}<button class=x data-c="${t.id}" aria-label="Close tab">${ic('x',18)}</button></div>`;
+ o+=item('plus','New tab','',()=>{api({a:'newtab'});closeSheet()});
+ if(M.free&&M.free.length){o+='<h3>Other tabs (take into this browser)</h3>';for(const t of M.free)o+=item('',t.title||host(t.url)||'Untitled',host(t.url),()=>{api({a:'tab',id:t.id});closeSheet()})}
+ openSheet(o,'tabs');$$('#sheet [data-c]').forEach(b=>b.onclick=e=>{e.stopPropagation();api({a:'close',id:b.dataset.c})})}
+$('#tabsb').onclick=openTabs;
+function openMenu(){handlers=[];const th=LS.get('theme','auto'),ac=LS.get('accent','auto');
+ let o=`<div class=icons><button class=ib id=mb_back>${ic('back')}</button><button class=ib id=mb_fwd>${ic('fwd')}</button><button class=ib id=mb_rl>${ic('reload',20)}</button><button class=ib id=mb_zo>${ic('zout',21)}</button><button class=ib id=mb_zi>${ic('zin',21)}</button></div>`;
+ o+=`<h3>Page</h3><div class=seg><button data-mode=phone class="${M.mode==='phone'?'on':''}">Phone</button><button data-mode=desktop class="${M.mode==='desktop'?'on':''}">Desktop</button></div>`;
+ o+=item('kb','Type text','For pages where tapping a field does not bring up the keyboard',()=>{closeSheet();openBox();$('#txt').focus()});
+ o+=item('copy','Copy selected text','Text you selected on the page',async()=>{const j=await api({a:'selection'});j.text?copyOut(j.text):toast('Nothing selected on the page')});
+ o+=item('link','Copy page address','',()=>copyOut(M.tabs.find(t=>t.id===M.active)?.url||''));
+ o+=`<h3>This browser</h3>`+item('pen','Rename',M.name+' · port '+M.port,openRename);
+ o+=item('',(LS.get('expanded',false)?'Hide':'Show')+' the control row','Back, forward, reload, keyboard, zoom',()=>{setExpanded(!LS.get('expanded',false));closeSheet()});
+ o+=item('',(LS.get('dock',innerWidth<500)?'Hide':'Show')+' the thumb buttons','Back and keyboard; drag them up or down',()=>{LS.set('dock',!LS.get('dock',innerWidth<500));applyLook();closeSheet()});
+ o+=`<h3>Look</h3><div class=seg>${['auto','light','dark'].map(t=>`<button data-th=${t} class="${th===t?'on':''}">${t==='auto'?'Auto':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`;
+ o+=`<div class=note>Accent (pick the one that matches Moshi):</div><div class=sw>${ACCENTS.map(([n,c])=>`<button data-ac=${n} aria-label="${n}" class="${ac===n?'on':''}" style="background:${n==='auto'?'conic-gradient(#0a84ff,#30d158,#ff9f0a,#ff375f,#bf5af2,#0a84ff)':c}"></button>`).join('')}</div>`;
+ openSheet(o,'menu');
+ $('#mb_back').onclick=()=>api({a:'back'});$('#mb_fwd').onclick=()=>api({a:'forward'});$('#mb_rl').onclick=()=>api({a:'reload'});
+ $('#mb_zo').onclick=()=>zoomTo(z/1.5);$('#mb_zi').onclick=()=>zoomTo(z*1.5);
+ $$('#sheet [data-mode]').forEach(b=>b.onclick=()=>{z=1;api({a:'mode',mode:b.dataset.mode});closeSheet()});
+ $$('#sheet [data-th]').forEach(b=>b.onclick=()=>{LS.set('theme',b.dataset.th);applyLook();openMenu()});
+ $$('#sheet [data-ac]').forEach(b=>b.onclick=()=>{LS.set('accent',b.dataset.ac);applyLook();openMenu()})}
+$('#more').onclick=openMenu;
+function openRename(){openSheet(`<h3>Rename this browser</h3><div class=note>The name shows in Moshi's server list and on this bar.</div><form class=row2 id=rnf><input id=rni maxlength=60 autocapitalize=words value="${esc(M.name)}"><button class=txtb>Save</button></form>`,'rename');
+ const i=$('#rni');setTimeout(()=>{i.focus();i.select()},50);$('#rnf').onsubmit=e=>{e.preventDefault();const n=i.value.trim();closeSheet();if(n)api({a:'rename',name:n})}}
+
+/* ---------- top bar ---------- */
+$('#pill').onclick=()=>{$('#pill').style.display='none';$('#exp').style.display='none';$('#urlf').classList.add('on');const u=$('#url');u.value=M.tabs.find(t=>t.id===M.active)?.url||'';u.focus();u.select()};
+const urlDone=()=>{$('#urlf').classList.remove('on');$('#pill').style.display='';$('#exp').style.display=''};
+$('#urlx').onclick=urlDone;$('#url').onblur=()=>setTimeout(urlDone,150);
+$('#urlf').onsubmit=e=>{e.preventDefault();const v=$('#url').value;$('#url').blur();urlDone();if(v.trim())api({a:'nav',url:v})};
+$('#exp').onclick=()=>setExpanded(!$('#row').classList.contains('on'));
+$$('#row [data-a],#dock [data-a]').forEach(b=>b.onclick=()=>api({a:b.dataset.a}));
+$$('#row [data-z]').forEach(b=>b.onclick=()=>{const d=+b.dataset.z;d?zoomTo(d>0?z*1.5:z/1.5):(z=1,layout())});
+// drag the thumb buttons up or down the right edge (position saved per device)
+(()=>{const d=$('#dock');let s=null;d.addEventListener('pointerdown',e=>{s={y:e.clientY,b:parseFloat(getComputedStyle(d).bottom),moved:false}});
+ addEventListener('pointermove',e=>{if(!s)return;const dy=e.clientY-s.y;if(Math.abs(dy)>6){s.moved=true;d.classList.add('drag')}if(s.moved){const nb=Math.max(88,Math.min(innerHeight-140,s.b-dy));d.style.bottom=nb+'px'}});
+ addEventListener('pointerup',()=>{if(s&&s.moved){LS.set('docky',parseFloat(d.style.bottom));d.classList.remove('drag');d.addEventListener('click',e=>{e.stopPropagation();e.preventDefault()},{capture:true,once:true})}s=null})})();
+applyLook();lat();
+</script></body></html>

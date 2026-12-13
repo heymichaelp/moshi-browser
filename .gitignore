@@ -1,0 +1,22 @@
+# Runtime state normally lives in $MB_STATE (~/.moshi-browser), outside the repo. In case it is
+# pointed here, never commit any of it:
+profile/
+isolated/
+instances/
+logs/
+*.token
+*.pid
+*.log
+audit.jsonl
+*.jsonl
+# local backups, config and editor/OS cruft
+*.bak
+*.bak-*
+config
+.env
+.env.*
+node_modules/
+*.png
+*.jpg
+*.jpeg
+.DS_Store
